@@ -645,7 +645,10 @@ def group_turns_into_batches(
         turn_bytes = len(turn.encode("utf-8"))
 
         would_exceed_speakers = len(current_batch) >= max_speakers
-        would_exceed_bytes = current_bytes + turn_bytes > max_bytes and current_batch
+        would_exceed_bytes = (
+            current_bytes + (1 if current_batch else 0) + turn_bytes > max_bytes
+            and current_batch
+        )
 
         if would_exceed_speakers or would_exceed_bytes:
             batches.append("\n".join(current_batch))
