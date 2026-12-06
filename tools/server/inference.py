@@ -7,7 +7,7 @@ from fish_speech.inference_engine import TTSInferenceEngine
 from fish_speech.models.text2semantic.errors import InvalidInputError
 from fish_speech.utils.schema import ServeTTSRequest
 
-AMPLITUDE = 32768  # Needs an explaination
+AMPLITUDE = 32768  # Needs an explanation
 
 
 def inference_wrapper(req: ServeTTSRequest, engine: TTSInferenceEngine):
