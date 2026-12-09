@@ -82,7 +82,6 @@ class Conversation:
         add_shift: bool = True,
         ignore_loss_tokens: list[str] = [],
         metadata: dict | None = None,
-        max_length: int | None = None,
     ) -> EncodedMessage:
         # Build ContentSequence from messages
         content_seq = self._build_content_sequence(metadata=metadata)
@@ -90,7 +89,6 @@ class Conversation:
             tokenizer,
             add_shift=add_shift,
             ignore_loss_tokens=ignore_loss_tokens,
-            max_length=max_length,
         )
 
     def encode_for_inference(
