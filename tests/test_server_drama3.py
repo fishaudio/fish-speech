@@ -387,5 +387,37 @@ class VQGANDecodeTest(unittest.TestCase):
         np.testing.assert_allclose(audios[0], 1.0)
 
 
+class S2PromptTest(unittest.TestCase):
+    def test_single_reference_tensor(self):
+        model = torch.nn.Module()
+        model.tokenizer = None
+        model.config = type("Config", (), {"max_seq_len": 128})()
+        codes = torch.arange(8).reshape(2, 4)
+
+        # Stop after building the system message, before tokenization or inference.
+        class PromptBuilt(Exception):
+            pass
+
+        for tokens in (codes, [codes]):
+            with (
+                self.subTest(tokens=type(tokens)),
+                patch.object(
+                    inference.Conversation, "append", side_effect=PromptBuilt
+                ) as append,
+            ):
+                stream = inference.generate_long(
+                    model=model,
+                    device="cpu",
+                    decode_one_token=None,
+                    text="hello",
+                    prompt_text="reference",
+                    prompt_tokens=tokens,
+                )
+                with self.assertRaises(PromptBuilt):
+                    next(stream)
+                message = append.call_args.args[0]
+                torch.testing.assert_close(message.parts[-1].codes, codes)
+
+
 if __name__ == "__main__":
     unittest.main()
