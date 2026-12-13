@@ -709,12 +709,12 @@ def generate_long(
     if top_k < 1:
         raise InvalidInputError(f"top_k must be at least 1 for S2-Pro; got {top_k}")
 
-    if isinstance(prompt_text, str):
-        prompt_text = [prompt_text]
     if isinstance(prompt_tokens, torch.Tensor):
         prompt_tokens = [prompt_tokens]
 
     use_prompt = bool(prompt_text) and bool(prompt_tokens)
+    if use_prompt and isinstance(prompt_text, str):
+        prompt_text = [prompt_text]
 
     if use_prompt:
         assert len(prompt_text) == len(

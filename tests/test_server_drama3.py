@@ -387,28 +387,33 @@ class VQGANDecodeTest(unittest.TestCase):
         np.testing.assert_allclose(audios[0], 1.0)
 
 
-class GenerateLongPromptTest(unittest.TestCase):
-    def test_single_tensor_prompt_tokens_does_not_raise_ambiguous_bool(self):
-        class FakeModel:
-            config = type("Cfg", (), {"max_seq_len": 128})()
-            tokenizer = type("Tok", (), {"get_token_id": lambda self, _: 0})()
+class S2PromptTest(unittest.TestCase):
+    def test_single_reference_tensor(self):
+        model = torch.nn.Module()
+        model.tokenizer = None
+        model.config = type("Config", (), {"max_seq_len": 128})()
+        codes = torch.arange(8).reshape(2, 4)
 
-            def parameters(self):
-                return []
+        # Stop after building the system message, before tokenization or inference.
+        class PromptBuilt(Exception):
+            pass
 
-        prompt_tensor = torch.zeros((2, 4), dtype=torch.long)
-        with patch.object(inference, "generate", side_effect=StopIteration):
-            for pt in ("ref text", None):
-                gen = inference.generate_long(
-                    model=FakeModel(),
+        for tokens in (codes, [codes]):
+            with self.subTest(tokens=type(tokens)), patch.object(
+                inference.Conversation, "append", side_effect=PromptBuilt
+            ) as append:
+                stream = inference.generate_long(
+                    model=model,
                     device="cpu",
-                    decode_one_token=lambda *a, **kw: None,
+                    decode_one_token=None,
                     text="hello",
-                    prompt_text=pt,
-                    prompt_tokens=prompt_tensor,
+                    prompt_text="reference",
+                    prompt_tokens=tokens,
                 )
-                with self.assertRaises(StopIteration):
-                    next(gen)
+                with self.assertRaises(PromptBuilt):
+                    next(stream)
+                message = append.call_args.args[0]
+                torch.testing.assert_close(message.parts[-1].codes, codes)
 
 
 if __name__ == "__main__":
