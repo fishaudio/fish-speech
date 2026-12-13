@@ -399,9 +399,12 @@ class S2PromptTest(unittest.TestCase):
             pass
 
         for tokens in (codes, [codes]):
-            with self.subTest(tokens=type(tokens)), patch.object(
-                inference.Conversation, "append", side_effect=PromptBuilt
-            ) as append:
+            with (
+                self.subTest(tokens=type(tokens)),
+                patch.object(
+                    inference.Conversation, "append", side_effect=PromptBuilt
+                ) as append,
+            ):
                 stream = inference.generate_long(
                     model=model,
                     device="cpu",
