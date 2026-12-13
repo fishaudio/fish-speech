@@ -387,5 +387,29 @@ class VQGANDecodeTest(unittest.TestCase):
         np.testing.assert_allclose(audios[0], 1.0)
 
 
+class GenerateLongPromptTest(unittest.TestCase):
+    def test_single_tensor_prompt_tokens_does_not_raise_ambiguous_bool(self):
+        class FakeModel:
+            config = type("Cfg", (), {"max_seq_len": 128})()
+            tokenizer = type("Tok", (), {"get_token_id": lambda self, _: 0})()
+
+            def parameters(self):
+                return []
+
+        prompt_tensor = torch.zeros((2, 4), dtype=torch.long)
+        with patch.object(inference, "generate", side_effect=StopIteration):
+            for pt in ("ref text", None):
+                gen = inference.generate_long(
+                    model=FakeModel(),
+                    device="cpu",
+                    decode_one_token=lambda *a, **kw: None,
+                    text="hello",
+                    prompt_text=pt,
+                    prompt_tokens=prompt_tensor,
+                )
+                with self.assertRaises(StopIteration):
+                    next(gen)
+
+
 if __name__ == "__main__":
     unittest.main()
