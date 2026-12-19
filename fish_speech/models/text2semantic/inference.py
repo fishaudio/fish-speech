@@ -384,7 +384,8 @@ def generate(
     ] = 0.0
 
     # [MODIFIED] Use tokenizer.get_token_id (Wrapper method)
-    semantic_logit_bias[0, 0, model.tokenizer.get_token_id(IM_END_TOKEN)] = 0.0
+    im_end_id = model.tokenizer.get_token_id(IM_END_TOKEN)
+    semantic_logit_bias[0, 0, im_end_id] = 0.0
 
     prefill_decode = decode_one_token_ar
 
@@ -401,6 +402,8 @@ def generate(
         kv_len=T,
     ).clone()
     seq[:, T : T + 1] = first_token
+    if max_new_tokens == 1 or first_token[0, 0] == im_end_id:
+        return seq[:, : T + 1]
 
     # Recreate input_pos
     input_pos = torch.tensor([T], device=device, dtype=torch.int)

@@ -366,6 +366,26 @@ class ActiveKVAutoregressiveDecodeTest(unittest.TestCase):
             self.assertEqual(codes.shape, (2, frames))
             torch.testing.assert_close(codes, y[1:, 2 : 2 + frames])
 
+    def test_generate_stops_when_prefill_samples_im_end(self) -> None:
+        model = self._model()
+        im_end = model.tokenizer.eos_token_id
+        model.output = _ConstantOutput(model.config.vocab_size, preferred_id=im_end)
+        prompt = self._prompt()
+
+        output = generate(
+            model=model,
+            prompt=prompt,
+            max_new_tokens=3,
+            audio_masks=None,
+            audio_parts=None,
+            top_k=1,
+        )
+
+        self.assertEqual(output.size(1), PROMPT_LENGTH + 1)
+        self.assertEqual(output[0, -1].item(), im_end)
+        codes = generated_codes(output, PROMPT_LENGTH, im_end)
+        self.assertEqual(codes.shape, (model.config.num_codebooks, 0))
+
     def test_max_new_tokens_one_and_unbounded(self) -> None:
         def run(max_new_tokens: int) -> torch.Tensor:
             with patch(
