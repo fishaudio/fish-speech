@@ -32,7 +32,7 @@ def get_extra_padding_for_conv1d(
 def pad1d(
     x: torch.Tensor,
     paddings: tp.Tuple[int, int],
-    mode: str = "zeros",
+    mode: str = "constant",
     value: float = 0.0,
 ):
     """Tiny wrapper around F.pad, just to allow for reflect padding on small input.
@@ -42,6 +42,8 @@ def pad1d(
     length = x.shape[-1]
     padding_left, padding_right = paddings
     assert padding_left >= 0 and padding_right >= 0, (padding_left, padding_right)
+    if mode == "zeros":
+        mode = "constant"
     if mode == "reflect":
         max_pad = max(padding_left, padding_right)
         extra_pad = 0
@@ -92,8 +94,8 @@ class CausalConvNet(nn.Module):
         self.conv = weight_norm(self.conv, name=name, dim=dim)
         return self
 
-    def remove_weight_norm(self):
-        self.conv = remove_parametrizations(self.conv)
+    def remove_weight_norm(self, name="weight"):
+        self.conv = remove_parametrizations(self.conv, name)
         return self
 
 
@@ -120,8 +122,8 @@ class CausalTransConvNet(nn.Module):
         self.conv = weight_norm(self.conv, name=name, dim=dim)
         return self
 
-    def remove_weight_norm(self):
-        self.conv = remove_parametrizations(self.conv)
+    def remove_weight_norm(self, name="weight"):
+        self.conv = remove_parametrizations(self.conv, name)
         return self
 
 
