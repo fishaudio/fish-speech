@@ -1,6 +1,7 @@
 import os
 import re
 import time
+import unicodedata
 from collections.abc import Iterator, Sequence
 from typing import Literal
 
@@ -51,6 +52,8 @@ UNICODE_WHITE_SPACE = "".join(
         + (0x2028, 0x2029, 0x202F, 0x205F, 0x3000),
     )
 )
+# Punctuation in Unicode that is still read aloud ("percent", "and", ...).
+SPOKEN_PUNCTUATION = frozenset("#%&@")
 DRAMA3_MAX_PROMPT_ROWS = 8192
 DRAMA3_DEFAULT_MAX_NEW_TOKENS = 2048
 DRAMA3_PREFILL_CHUNK_SIZE = 128
@@ -84,6 +87,14 @@ def validate_drama3_text(text: str, location: str) -> None:
                 f"{location}: speaker tags must be <|speaker:0|> to "
                 f"<|speaker:{MAX_SPEAKER_ID}|>; got {text!r}"
             )
+
+
+def is_pronounceable(text: str) -> bool:
+    """Whether anything besides speaker tags, white space and punctuation is left."""
+    return any(
+        char in SPOKEN_PUNCTUATION or unicodedata.category(char)[0] not in "PZC"
+        for char in unicodedata.normalize("NFKC", SPEAKER_TAG_PATTERN.sub("", text))
+    )
 
 
 def with_speaker_tag(text: str) -> str:
@@ -120,6 +131,9 @@ def build_drama3_prompt(
     if len(prompt_texts) != len(prompt_tokens):
         raise InvalidInputError("every reference needs both a transcript and codes")
     validate_drama3_text(text, "text")
+    # Given only punctuation, the model tends to speak the reference transcript.
+    if not is_pronounceable(text):
+        raise InvalidInputError(f"text has nothing to pronounce; got {text!r}")
 
     def check_codes(codes: torch.Tensor, location: str) -> None:
         if (
