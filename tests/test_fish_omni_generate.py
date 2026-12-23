@@ -596,6 +596,23 @@ class Drama3GenerationTest(unittest.TestCase):
                 self.run_chunked(["fine", "<|speaker:16|> bad"])
         build.assert_not_called()
 
+    def test_text_with_nothing_to_pronounce_is_rejected(self) -> None:
+        model = self.model
+        for text in (".", "?!", "\u2026", '"', "\u3002", "<|speaker:1|> ."):
+            with self.subTest(text=text):
+                with self.assertRaisesRegex(InvalidInputError, "nothing to pronounce"):
+                    build_drama3_prompt(text, model.tokenizer, model.config)
+        for text in ("a.", "\u597d", "7", "[laughing]", "100%", "&", "\uff05"):
+            with self.subTest(text=text):
+                build_drama3_prompt(text, model.tokenizer, model.config)
+
+    def test_chunks_with_nothing_to_pronounce_are_skipped(self) -> None:
+        responses, histories, _ = self.run_chunked(["one", "!", "two"])
+        self.assertEqual([r.text for r in responses[:-1]], ["one", "two"])
+        self.assertEqual(histories, [[], ["one"]])
+        with self.assertRaisesRegex(InvalidInputError, "nothing to pronounce"):
+            self.run_chunked(["...", "!"])
+
     def test_history_is_dropped_when_the_prompt_would_be_too_long(self) -> None:
         rows = len(build_drama3_prompt("x", self.model.tokenizer, self.model.config))
         with patch.object(generate_module, "DRAMA3_MAX_PROMPT_ROWS", rows):

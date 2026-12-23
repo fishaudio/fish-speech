@@ -38,6 +38,7 @@ from fish_speech.models.text2semantic.fish_omni.generate import (
     Drama3PromptTooLongError,
     build_drama3_prompt,
     generate_drama3,
+    is_pronounceable,
     resolve_drama3_devices,
     resolve_drama3_dtype,
 )
@@ -936,7 +937,10 @@ def generate_long_drama3(
         prompt_text, prompt_tokens = [prompt_text], [prompt_tokens]
     prompt_text = list(prompt_text or [])
     prompt_tokens = [codes.cpu() for codes in (prompt_tokens or [])]
-    chunks = [text] if single_chunk else split_drama3_text(text) or [text]
+    chunks = [text]
+    if not single_chunk:
+        # A split can leave stray punctuation as a chunk of its own; skip those.
+        chunks = [c for c in split_drama3_text(text) if is_pronounceable(c)] or [text]
     # Reject bad text in any chunk before generating: failing at a later chunk
     # would waste the earlier ones, and cut a stream short after it started.
     capacity = Drama3DecodeGraphs.graph_capacity(model)
