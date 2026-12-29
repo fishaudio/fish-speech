@@ -28,8 +28,12 @@ class ServeAudioPart(BaseModel):
 
 
 class ServeVQGANEncodeRequest(BaseModel):
-    # The audio here should be in wav, mp3, etc
-    audios: list[bytes]
+    # The audio here should be in wav, mp3, etc. An empty batch (or empty
+    # audio) has nothing to encode and used to crash batch_encode at
+    # lengths.max() with a 500; reject it at the boundary instead.
+    audios: Annotated[
+        list[Annotated[bytes, Field(min_length=1)]], Field(min_length=1)
+    ]
 
 
 class ServeVQGANEncodeResponse(BaseModel):
@@ -37,7 +41,9 @@ class ServeVQGANEncodeResponse(BaseModel):
 
 
 class ServeVQGANDecodeRequest(BaseModel):
-    tokens: SkipValidation[list[list[list[int]]]]
+    # min_length still applies despite SkipValidation on the inner codes;
+    # an empty batch used to crash batch_vqgan_decode at lengths.max().
+    tokens: Annotated[SkipValidation[list[list[list[int]]]], Field(min_length=1)]
 
 
 class ServeVQGANDecodeResponse(BaseModel):
