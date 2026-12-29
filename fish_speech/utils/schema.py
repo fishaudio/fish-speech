@@ -31,9 +31,7 @@ class ServeVQGANEncodeRequest(BaseModel):
     # The audio here should be in wav, mp3, etc. An empty batch (or empty
     # audio) has nothing to encode and used to crash batch_encode at
     # lengths.max() with a 500; reject it at the boundary instead.
-    audios: Annotated[
-        list[Annotated[bytes, Field(min_length=1)]], Field(min_length=1)
-    ]
+    audios: Annotated[list[Annotated[bytes, Field(min_length=1)]], Field(min_length=1)]
 
 
 class ServeVQGANEncodeResponse(BaseModel):
